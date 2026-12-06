@@ -9,6 +9,7 @@ import BootIntro from "../src/components/BootIntro";
 import Header from "../src/components/Header";
 import Footer from "../src/components/Footer";
 import TawkToWidget from "../src/components/TawkToWidget";
+import FirstTouch from "../src/components/FirstTouch";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -42,6 +43,7 @@ export default function RootShell({ children }: { children: React.ReactNode }) {
             <main>{children}</main>
             <Footer />
             <TawkToWidget />
+            <FirstTouch />
         </>
     );
 }
