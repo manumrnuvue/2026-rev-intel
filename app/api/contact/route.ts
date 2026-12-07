@@ -1,4 +1,8 @@
+import { cookies } from "next/headers";
+import { after } from "next/server";
 import { Resend } from "resend";
+import { ATTRIBUTION_COOKIE, parseAttribution } from "@/src/lib/attribution";
+import { sendToSalesTracker } from "@/src/lib/sales-inbound";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,9 +60,13 @@ export async function POST(req: Request) {
         return Response.json({ ok: false, error: "Please enter a valid work email." }, { status: 400 });
     }
 
+    // Started before the email so a Resend outage still leaves the lead in the Sales Tracker.
+    const attribution = parseAttribution((await cookies()).get(ATTRIBUTION_COOKIE)?.value);
+    const tracked = sendToSalesTracker({ fullName, workEmail, organization, phone, role, message, attribution });
     const apiKey = process.env.RESEND_API_KEY;
 
     if (!apiKey) {
+        if ((await tracked) === "sent") return Response.json({ ok: true });
         // Don't lose the lead if mail isn't wired up yet in this environment.
         console.error("[contact] RESEND_API_KEY not configured — submission not emailed", {
             fullName,
@@ -108,9 +116,11 @@ export async function POST(req: Request) {
 
         if (error) throw error;
 
+        after(tracked);
         return Response.json({ ok: true });
     } catch (err) {
         console.error("[contact] Resend send failed", err);
+        if ((await tracked) === "sent") return Response.json({ ok: true });
         return Response.json(
             { ok: false, error: "The demo request could not be sent right now. Please try again." },
             { status: 502 },
