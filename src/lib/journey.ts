@@ -1,9 +1,11 @@
 // The pages a visitor read before asking for a demo. Kept in their own browser and sent only with the contact form.
 export const JOURNEY_KEY = "nuvae_journey";
+export const BOOKED_FROM_KEY = "nuvae_booked_from";
 const MAX_PAGES = 10;
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_SECONDS = 24 * 60 * 60;
-const CONTACT_PATH = "/contact";
+const SESSION_GAP_MS = 30 * 60 * 1000;
+export const CONTACT_PATH = "/contact";
 const PATH = /^\/[A-Za-z0-9\-/]{0,120}$/;
 
 export type PageVisit = { path: string; seconds: number; at: string };
@@ -32,22 +34,43 @@ export function readVisits(raw: string | null, now: number): PageVisit[] {
     }
 }
 
-export function recordVisit(list: PageVisit[], path: string, now: number): PageVisit[] {
-    if (!PATH.test(path) || list.at(-1)?.path === path) return list;
-    return [...list, { path, seconds: 0, at: new Date(now).toISOString() }].slice(-MAX_PAGES);
-}
+const atMs = (visit: PageVisit) => new Date(visit.at).getTime();
 
-export function addTime(list: PageVisit[], seconds: number): PageVisit[] {
+/** Returns the list with this page on the end, and the entry its read time belongs to. A reload or quick return reuses the last entry. */
+export function recordVisit(list: PageVisit[], path: string, now: number): { list: PageVisit[]; visit: PageVisit | null } {
+    if (!PATH.test(path)) return { list, visit: null };
     const last = list.at(-1);
-    if (!last || seconds <= 0) return list;
-    return [...list.slice(0, -1), { ...last, seconds: Math.min(last.seconds + Math.round(seconds), MAX_SECONDS) }];
+    if (last?.path === path && now - atMs(last) < SESSION_GAP_MS) return { list, visit: last };
+    const visit = { path, seconds: 0, at: new Date(now).toISOString() };
+    return { list: [...list, visit].slice(-MAX_PAGES), visit };
 }
 
-// The booking page is the last page read before /contact: every "Book a walkthrough" button links there.
-export function journeyForForm(list: PageVisit[]): Journey | null {
+// Matched by path and start time, not by position: another tab may have added pages since this one opened.
+export function addTime(list: PageVisit[], visit: Pick<PageVisit, "path" | "at">, seconds: number): PageVisit[] {
+    const secs = Math.round(seconds);
+    if (secs <= 0) return list;
+    return list.map((v) =>
+        v.path === visit.path && v.at === visit.at ? { ...v, seconds: Math.min(v.seconds + secs, MAX_SECONDS) } : v,
+    );
+}
+
+const sitePath = (path: string | null | undefined) => (path && PATH.test(path) && path !== CONTACT_PATH ? path : null);
+
+// The page this tab left to reach /contact, else a same-site referrer (a link opened in a new tab). Arriving from outside books from nowhere.
+export function bookingPage(previous: string | null, referrer: string, origin: string): string | null {
+    if (previous) return sitePath(previous);
+    try {
+        const url = new URL(referrer);
+        return url.origin === origin ? sitePath(url.pathname) : null;
+    } catch {
+        return null;
+    }
+}
+
+export function journeyForForm(list: PageVisit[], bookedFrom: string | null): Journey | null {
     const pages = list.filter((v) => v.path !== CONTACT_PATH);
     if (!pages.length) return null;
-    return { bookedFrom: pages.at(-1)?.path ?? null, pages };
+    return { bookedFrom: sitePath(bookedFrom), pages };
 }
 
 export function parseJourney(value: unknown): Journey | null {

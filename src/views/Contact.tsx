@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Check } from "lucide-react";
-import { JOURNEY_KEY, journeyForForm, readVisits } from "../lib/journey";
+import { BOOKED_FROM_KEY, JOURNEY_KEY, journeyForForm, readVisits } from "../lib/journey";
 
 type Status = "idle" | "sending" | "sent" | "error";
 
@@ -24,7 +24,7 @@ const BENEFITS = [
 
 function savedJourney() {
     try {
-        return journeyForForm(readVisits(localStorage.getItem(JOURNEY_KEY), Date.now()));
+        return journeyForForm(readVisits(localStorage.getItem(JOURNEY_KEY), Date.now()), sessionStorage.getItem(BOOKED_FROM_KEY));
     } catch {
         return null;
     }

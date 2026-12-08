@@ -1,8 +1,17 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { JOURNEY_KEY, addTime, readVisits, recordVisit, type PageVisit } from "../lib/journey";
+import {
+    BOOKED_FROM_KEY,
+    CONTACT_PATH,
+    JOURNEY_KEY,
+    addTime,
+    bookingPage,
+    readVisits,
+    recordVisit,
+    type PageVisit,
+} from "../lib/journey";
 
 function load(): PageVisit[] {
     try {
@@ -20,18 +29,34 @@ function save(list: PageVisit[]) {
     }
 }
 
+// Per tab, so a page open in another tab is never taken for the one the visitor booked from.
+function rememberBookingPage(previous: string | null) {
+    try {
+        const page = bookingPage(previous, document.referrer, window.location.origin);
+        if (page) sessionStorage.setItem(BOOKED_FROM_KEY, page);
+        else sessionStorage.removeItem(BOOKED_FROM_KEY);
+    } catch {
+        // Storage blocked: the journey still goes, without a booking page.
+    }
+}
+
 // Counts only the time the tab is visible, so a page left open overnight is not read as interest.
 export default function PageJourney() {
     const pathname = usePathname();
+    const previous = useRef<string | null>(null);
 
     useEffect(() => {
         if (!pathname) return;
-        save(recordVisit(load(), pathname, Date.now()));
+        if (pathname === CONTACT_PATH && previous.current !== CONTACT_PATH) rememberBookingPage(previous.current);
+        previous.current = pathname;
+        const { list, visit } = recordVisit(load(), pathname, Date.now());
+        if (!visit) return;
+        save(list);
         let since = document.visibilityState === "visible" ? Date.now() : null;
 
         const flush = () => {
             if (since === null) return;
-            save(addTime(load(), (Date.now() - since) / 1000));
+            save(addTime(load(), visit, (Date.now() - since) / 1000));
             since = null;
         };
         const onVisibility = () => {
