@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { after } from "next/server";
 import { Resend } from "resend";
 import { ATTRIBUTION_COOKIE, parseAttribution } from "@/src/lib/attribution";
+import { parseJourney } from "@/src/lib/journey";
 import { sendToSalesTracker } from "@/src/lib/sales-inbound";
 
 export const runtime = "nodejs";
@@ -19,6 +20,7 @@ type Payload = {
     phone?: unknown;
     role?: unknown;
     message?: unknown;
+    journey?: unknown;
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -62,7 +64,8 @@ export async function POST(req: Request) {
 
     // Started before the email so a Resend outage still leaves the lead in the Sales Tracker.
     const attribution = parseAttribution((await cookies()).get(ATTRIBUTION_COOKIE)?.value);
-    const tracked = sendToSalesTracker({ fullName, workEmail, organization, phone, role, message, attribution });
+    const journey = parseJourney(raw.journey);
+    const tracked = sendToSalesTracker({ fullName, workEmail, organization, phone, role, message, attribution, journey });
     const apiKey = process.env.RESEND_API_KEY;
 
     if (!apiKey) {

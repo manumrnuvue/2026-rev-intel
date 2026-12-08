@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import type { Attribution } from "./attribution";
+import type { Journey } from "./journey";
 
 // Sends demo requests to the Sales Tracker's Inbound Leads tab. Off unless both settings are present.
 // The tracker verifies HMAC-SHA256 over `${timestamp}.${body}` with the shared INBOUND_SECRET_WEBSITE.
@@ -14,6 +15,7 @@ export type DemoRequest = {
     role: string;
     message: string;
     attribution: Attribution | null;
+    journey: Journey | null;
 };
 
 type Config = { url: string; secret: string };
@@ -38,6 +40,7 @@ export function inboundPayload(request: DemoRequest, submittedAt: Date) {
         message: request.message || null,
         submittedAt: submittedAt.toISOString(),
         ...(request.attribution ? { attribution: request.attribution } : {}),
+        ...(request.journey ? { journey: request.journey } : {}),
     };
 }
 

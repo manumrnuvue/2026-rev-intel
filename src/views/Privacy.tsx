@@ -7,7 +7,7 @@ const SECTIONS = [
     },
     {
         h: "Information we collect",
-        p: "Account and contact information you provide directly (name, work email, hospital affiliation); usage data from your interaction with our software; and, where applicable under a signed Business Associate Agreement (BAA), protected health information processed solely to deliver the contracted service.",
+        p: "Account and contact information you provide directly (name, work email, hospital affiliation); usage data from your interaction with our software; on our website, how you found us, the page you first arrived on, and the pages you viewed before requesting a demo, which reach us only if you submit the contact form; and, where applicable under a signed Business Associate Agreement (BAA), protected health information processed solely to deliver the contracted service.",
     },
     {
         h: "How we use information",

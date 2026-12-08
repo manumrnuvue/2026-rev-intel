@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Check } from "lucide-react";
+import { BOOKED_FROM_KEY, JOURNEY_KEY, journeyForForm, readVisits } from "../lib/journey";
 
 type Status = "idle" | "sending" | "sent" | "error";
 
@@ -20,6 +21,14 @@ const BENEFITS = [
     "Real-world results from early deployments",
     "Custom implementation roadmap for your hospital",
 ];
+
+function savedJourney() {
+    try {
+        return journeyForForm(readVisits(localStorage.getItem(JOURNEY_KEY), Date.now()), sessionStorage.getItem(BOOKED_FROM_KEY));
+    } catch {
+        return null;
+    }
+}
 
 export default function Contact() {
     const rootRef = useRef<HTMLElement>(null);
@@ -40,6 +49,7 @@ export default function Contact() {
             phone: String(data.get("phone") || "").trim(),
             role: String(data.get("role") || "").trim(),
             message: String(data.get("message") || "").trim(),
+            journey: savedJourney(),
         };
 
         setStatus("sending");
