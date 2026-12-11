@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "../src/styles/global.css";
 import RootShell from "./RootShell";
+import { Analytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
     metadataBase: new URL("https://nuvae.ai"),
@@ -107,6 +108,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </head>
             <body>
                 <RootShell>{children}</RootShell>
+                <Analytics />
             </body>
         </html>
     );
